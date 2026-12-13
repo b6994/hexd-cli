@@ -1,5 +1,7 @@
 use hexd::error::HexError;
-use hexd::hexdump::{ascii_gutter, dump, format_offset, hex_pairs, offset_width, render, Options};
+use hexd::hexdump::{
+    ascii_gutter, dump, format_line, format_offset, hex_pairs, offset_width, render, Options,
+};
 
 fn opts(width: usize) -> Options {
     Options::new(width, None).expect("width within range")
@@ -47,12 +49,31 @@ fn dump_splits_input_into_chunks() {
 }
 
 #[test]
+fn line_shows_offset_hex_and_gutter() {
+    let options = opts(16);
+    let line = format_line(0, b"hello", &options, 4);
+    assert!(line.starts_with("0000  68 65 6c 6c 6f"));
+    assert!(line.ends_with("|hello|"));
+}
+
+#[test]
+fn empty_input_renders_nothing() {
+    assert_eq!(render(&[], opts(16)), "");
+}
+
+#[test]
 fn render_honours_the_limit() {
     let options = Options::new(4, Some(3)).expect("valid options");
     let text = render(b"webhook", options);
     assert_eq!(text.lines().count(), 1);
     assert!(text.contains("|web|"));
     assert!(text.ends_with('\n'));
+}
+
+#[test]
+fn limit_larger_than_input_keeps_everything() {
+    let options = Options::new(16, Some(4096)).expect("valid options");
+    assert_eq!(options.take(b"abc"), b"abc");
 }
 
 #[test]
